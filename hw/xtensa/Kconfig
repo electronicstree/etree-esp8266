@@ -19,3 +19,9 @@ config XTENSA_XTFPGA
     select OPENCORES_ETH
     select PFLASH_CFI01
     select SERIAL_MM
+
+config ESP8266
+    bool
+    depends on XTENSA
+    select OR_IRQ
+    select UNIMP

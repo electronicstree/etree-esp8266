@@ -1,0 +1,1 @@
+CONFIG_ESP8266=y

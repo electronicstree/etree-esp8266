@@ -1,3 +1,49 @@
+==============================================
+etree-esp8266: ESP8266 boards for QEMU
+==============================================
+
+This is QEMU 11.1.3 with one machine added: ``esp8266``, the Espressif
+ESP8266 (Xtensa LX106) with Wi-Fi. It is the simulation engine
+(``etree-esp8266.exe``) of the Electronics Tree ESP8266 models for Proteus
+(NodeMCU V3, ESP-12F, ESP-07 and ESP-01, https://electronicstree.com).
+
+About Electronics Tree: electronicstree.com is a platform that makes free
+simulation models for Proteus VSM: microcontroller boards, sensors,
+displays, motors, drivers, communication modules and test instruments. Each
+model is a library you download from the website and add to Proteus, so you
+can test real Arduino sketches and circuits on your PC before you build them.
+
+- The machine started from the ``esp8266-simul`` machine of SimulIDE by
+  Arcachofo (https://github.com/Arcachofo/qemu_qt, commit 2565115b71,
+  GPL-2.0-or-later). Thank you!
+- The machine code is in ``hw/xtensa/esp8266/``; ``e8link.h`` there is the
+  link to the Proteus model. Everything else, except the boot ROM below, is
+  upstream QEMU (https://gitlab.com/qemu-project/qemu, tag v11.1.3).
+- ``roms/etree-rom/`` is our own open-source boot ROM (MIT, arithmetic
+  functions from GCC libgcc). The original ROM of Espressif Systems is not in
+  this repo; the release zip holds an unchanged copy, which Espressif allows
+  (https://github.com/espressif/esp-rom-elfs/issues/10).
+- Released engines are built from the tags of this repo (``v1.0.0`` = 1.0.0).
+- Licence: GPL-2.0-or-later, like QEMU (see ``COPYING`` and ``LICENSE``).
+  ``e8link.h`` is MIT. The Proteus model DLL is a separate program and is not
+  part of this repo.
+
+Build (Windows, MSYS2 UCRT64)::
+
+  ./configure --target-list=xtensa-softmmu --with-devices-xtensa=esp8266 \
+      --without-default-devices --without-default-features --enable-tcg \
+      --enable-slirp --enable-download --disable-docs --disable-guest-agent \
+      --disable-tools --disable-werror --disable-debug-info --extra-cflags=-O2
+  ninja -C build qemu-system-xtensa.exe
+
+Run a sketch (the ``.ino.bin`` of the Arduino IDE)::
+
+  qemu-system-xtensa -M esp8266 -bios roms/etree-rom/etree-rom.bin \
+      -kernel sketch.ino.bin -icount shift=4,align=off,sleep=off \
+      -display none -serial none -monitor none
+
+The original QEMU README follows.
+
 ===========
 QEMU README
 ===========

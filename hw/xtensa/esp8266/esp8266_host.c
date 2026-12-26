@@ -223,6 +223,16 @@ void writeReg(uint64_t addr, uint64_t value)
     refresh();
 }
 
+void e8_host_sleep(bool on)
+{
+    memset(g_mux, 0, sizeof(g_mux));
+    memset(g_conf, 0, sizeof(g_conf));
+    g_swap = g_pd16 = false;
+    g_enable = BIT(16);
+    g_out = on ? BIT(16) : 0;
+    refresh();
+}
+
 void e8_host_reset(void)
 {
     g_ready = false;

@@ -141,6 +141,7 @@ static void apply_inputs(void)
             if (g_en_low != !e.b) {
                 g_en_low = !e.b;
                 g_ms->rtc.reset_cause = 2;
+                memset(&g_ms->rtc.reg[0x30 / 4], 0, 16);   /* the pin clears RTC_STORE */
                 qemu_system_reset_request(SHUTDOWN_CAUSE_GUEST_RESET);
             }
             break;

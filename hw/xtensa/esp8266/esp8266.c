@@ -123,6 +123,7 @@ static void esp8266_reset(void *opaque)
     if (e8_linked()) {
         e8_link_reset();
     } else {
+        xtensa_runstall(&ms->cpu->env, false);
         e8_host_resend();
     }
 }
@@ -256,6 +257,7 @@ static void esp8266_machine_init(MachineState *machine)
     sysbus_realize_and_unref(SYS_BUS_DEVICE(frc), &error_fatal);
     sysbus_connect_irq(SYS_BUS_DEVICE(frc), 0, xtensa_get_extints(&ms->cpu->env)[7]);
     sysbus_connect_irq(SYS_BUS_DEVICE(frc), 1, xtensa_get_extints(&ms->cpu->env)[8]);
+    sysbus_connect_irq(SYS_BUS_DEVICE(&ms->rtc), 0, xtensa_get_extints(&ms->cpu->env)[6]);
     sysbus_connect_irq(SYS_BUS_DEVICE(frc), 2, xtensa_get_extints(&ms->cpu->env)[12]);
     /* UART0 occupies 0x60000000..0x600001e3 and does not overlap the FRC
      * block at 0x60000600; the explicit priority is defensive only. */
@@ -267,6 +269,8 @@ static void esp8266_machine_init(MachineState *machine)
 
     memory_region_add_subregion(get_system_memory(), ESP8266_RTC_BASE,
         sysbus_mmio_get_region(SYS_BUS_DEVICE(&ms->rtc), 0));
+    memory_region_add_subregion_overlap(get_system_memory(), ESP8266_WDT_BASE,
+        sysbus_mmio_get_region(SYS_BUS_DEVICE(&ms->rtc), 1), 1);
 
     memory_region_add_subregion(get_system_memory(), ESP8266_I2C_BASE,
         sysbus_mmio_get_region(SYS_BUS_DEVICE(&ms->i2c), 0));

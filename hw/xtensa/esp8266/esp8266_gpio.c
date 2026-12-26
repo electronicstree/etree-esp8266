@@ -20,6 +20,7 @@
 #include "hw/core/qdev-properties.h"
 #include "esp8266_gpio.h"
 #include "esp8266_host.h"
+#include "esp8266_rtc.h"
 
 #define ESP8266_GPIO_PINS 17
 #define ESP8266_GPIO_MASK 0x1FFFF
@@ -121,6 +122,7 @@ static uint64_t esp8266_gpio_read(void *opaque, hwaddr addr, unsigned int size)
         r |= 0xC0030000u;
         break;
     case GPIO_STATUS:   r = gpioS->gpio_status;   break;
+    case 0x70:          r = esp8266_rtc_calibration(); break;
     case GPIO_STATUS_W1TS:
     case GPIO_STATUS_W1TC:
         /* Write-one registers read as zero. */

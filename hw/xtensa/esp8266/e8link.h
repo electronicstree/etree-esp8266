@@ -112,6 +112,8 @@ enum
                               //   pins send the top "bits" bits, MSB first); ns = EXACT start of the frame
                               //   (frames follow each other without a gap while the clock runs)
 
+    E32_EV_WIFI     = 48,     // b = what the Wi-Fi side has to say to the user: E32_WIFI_...
+
     // model -> engine (ns is ignored: applied at the next slice boundary)
     E32_EV_PIN_IN   = 64,     // a = board pin, b = level 0/1
     E32_EV_UART_RX  = 65,     // a = uart 0..2, b = byte
@@ -133,6 +135,14 @@ enum
                               //   op 3 CS went high: transaction end, c = bits clocked
     E32_EV_I2S_RX   = 74      // I2S frame read from DIN: a = port, b = left, c = right (left-aligned to 32 bits),
                               //   ns = start of the frame
+};
+
+enum
+{
+    E32_WIFI_WRONG_PASS    = 1,   // the sketch's password is not the one of the access point
+    E32_WIFI_AP_NEEDS_PASS = 2,   // the soft-AP has a password, the virtual station has none
+    E32_WIFI_AP_WRONG_PASS = 3,   // the virtual station has another password than the soft-AP
+    E32_WIFI_AP_SECURITY   = 4    // the soft-AP uses something else than WPA2-PSK with AES
 };
 
 #pragma pack(push, 8)

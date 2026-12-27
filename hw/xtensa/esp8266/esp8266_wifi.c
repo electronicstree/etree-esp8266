@@ -19,6 +19,7 @@
 #include "target/xtensa/cpu.h"
 #include "core-lx106/core-isa.h"
 #include "esp_wifi_net.h"
+#include "esp_wifi_wpa.h"
 #include "esp8266_wifi.h"
 #include "esp8266.h"
 
@@ -532,7 +533,7 @@ static void esp8266_wifi_start_next_tx(Esp8266WifiState *s)
                   frame->destination_address[4], frame->destination_address[5]);
     s->tx_busy = true;
     ms->wdev.reg[0x0c84 / 4] = (ac & 0xf) << 12;
-    if (total >= IEEE80211_HEADER_SIZE) {
+    if (total >= IEEE80211_HEADER_SIZE && esp_wpa_from_chip(&s->net, frame)) {
         esp_wifi_net_handle_frame(&s->net, frame);
     } else {
         esp8266_wifi_tx_complete(s);

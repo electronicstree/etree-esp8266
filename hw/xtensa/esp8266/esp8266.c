@@ -21,6 +21,7 @@
 #include "hw/core/sysbus.h"
 #include "hw/xtensa/xtensa_memory.h"
 #include "hw/core/qdev-properties.h"
+#include "esp_wifi_wpa.h"
 #include "esp8266_gpio.h"
 #include "esp8266_frc1.h"
 #include "esp8266.h"
@@ -304,6 +305,19 @@ static void esp8266_machine_init(MachineState *machine)
                 }
             }
             esp_wifi_net_access_points(off, name);
+        }
+        {
+            /* pass=<password in hex digits>, WPA2; empty = open network */
+            char v[140], pass[65] = "";
+
+            if (e8_option(machine->kernel_cmdline, "pass", v, sizeof(v))) {
+                for (int i = 0; i < 64 && v[2 * i] && v[2 * i + 1]; i++) {
+                    char hex[3] = { v[2 * i], v[2 * i + 1], 0 };
+
+                    pass[i] = strtoul(hex, NULL, 16);
+                }
+            }
+            esp_wpa_set_password(pass);
         }
         sysbus_realize_and_unref(SYS_BUS_DEVICE(nic), &error_fatal);
     }

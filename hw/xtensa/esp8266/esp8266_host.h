@@ -32,6 +32,7 @@ uint32_t esp8266_sar_sample(void);
  * chips; as a normal 16 ns instruction 400 kHz became 540 kHz. */
 #define E8_PIN_ACCESS_NS 120
 void e8_pin_access(void);
+void e8_cpu_speed(uint32_t cpu_hz);
 void e8_host_sleep(bool on);     /* deep sleep: all pins float, GPIO16 high; off: GPIO16 low */
 uint64_t readReg(uint64_t addr);
 void writeReg(uint64_t addr, uint64_t value);

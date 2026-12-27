@@ -77,7 +77,7 @@ static const MemoryRegionOps esp8266_dport_ops = {
 void esp8266_dport_reset(Esp8266DportState *s)
 {
     memset(s->reg, 0, sizeof(s->reg));
-    simuSetApbFreq(ESP8266_APB_HZ);
+    updtSimuFreq(ESP8266_CPU_80_HZ, ESP8266_APB_HZ);    /* a reset ends 160 MHz */
     /* last three bytes of the MAC address: one per part (option id=) */
     s->reg[ESP8266_DPORT_MACADDR + 0] = 0x00234567 | (s->chip_id << 24);
     s->reg[ESP8266_DPORT_MACADDR + 1] = 0x89ab0000 | ((s->chip_id >> 8) & 0xffff);

@@ -111,6 +111,38 @@ static void advance_clock(int64_t ns)
     cpu_exit(CPU(g_ms->cpu));
 }
 
+/*
+ * CPU at 160 MHz: an instruction takes half the time. The clock is
+ * (instructions << shift) + bias, so the bias takes up the step.
+ */
+void e8_cpu_speed(uint32_t cpu_hz)
+{
+    static int base = -1;       /* shift at 80 MHz, from the command line */
+    int old, shift;
+
+    if (!icount_enabled()) {
+        return;
+    }
+    old = qatomic_read(&timers_state.icount_time_shift);
+    if (base < 0) {
+        base = old;
+    }
+    shift = cpu_hz > 80000000 && base > 0 ? base - 1 : base;
+    if (shift == old) {
+        return;
+    }
+    {
+        int64_t raw = icount_get_raw();
+
+        seqlock_write_lock(&timers_state.vm_clock_seqlock, &timers_state.vm_clock_lock);
+        qatomic_set(&timers_state.qemu_icount_bias, timers_state.qemu_icount_bias +
+                    (raw << old) - (raw << shift));
+        qatomic_set(&timers_state.icount_time_shift, shift);
+        seqlock_write_unlock(&timers_state.vm_clock_seqlock, &timers_state.vm_clock_lock);
+    }
+    cpu_exit(first_cpu);        /* the instruction budget was for the old speed */
+}
+
 void e8_pin_access(void)
 {
     if (g_ms && icount_enabled()) {

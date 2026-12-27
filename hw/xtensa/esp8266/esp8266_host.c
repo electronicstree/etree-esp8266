@@ -304,6 +304,7 @@ void updtSimuFreq(uint32_t cpu_hz, uint32_t apb_hz)
     env->ccount_base += (uint32_t)clock_ns_to_ticks(cpu->clock, now - env->time_base);
     env->time_base = now;
     clock_set_hz(cpu->clock, cpu_hz);
+    e8_cpu_speed(cpu_hz);
 }
 
 uint32_t simuGetApbFreq(void)

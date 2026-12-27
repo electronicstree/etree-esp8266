@@ -38,6 +38,7 @@
 
 #include "esp_wifi_net.h"
 #include "esp_wifi_packet.h"
+#include "esp_wifi_wpa.h"
 
 // 50ms between beacons
 #define BEACON_TIME 100000000
@@ -256,13 +257,19 @@ static void Esp32_WLAN_inject_timer(void *opaque)
         s->inject_queue_size--;
         s->inject_queue = frame->next_frame;
         /* Preserve the existing drop policy when no guest RX buffer is ready. */
-        bool delivered = s->ops->receive_frame(s->opaque, frame,
+        bool delivered = esp_wpa_to_chip(s, frame) &&
+                         s->ops->receive_frame(s->opaque, frame,
                                                 frame->frame_length,
                                                 frame->signal_strength);
         WIFI_TRACE("RX to guest type=%u subtype=%u len=%u channel=%d state=%u delivered=%u",
                    frame->frame_control.type, frame->frame_control.sub_type,
                    frame->frame_length, s->channel, s->ap_state, delivered);
         free(frame);
+        /* The queue was full (can_receive said no): room again. QEMU
+         * may send the packets that it kept. */
+        if (s->inject_queue_size == Esp32_WLAN__MAX_INJECT_QUEUE_SIZE) {
+            qemu_flush_queued_packets(qemu_get_queue(s->nic));
+        }
     }
     if (s->inject_queue_size > 0) {
         // there are more packets... schedule
@@ -590,10 +597,9 @@ static ssize_t Esp32_WLAN_receive(NetClientState *ncs,
     EspWifiNetState *s = qemu_get_nic_opaque(ncs);
     struct mac80211_frame *frame;
     if (!Esp32_WLAN_can_receive(ncs)) {
-        // this should not happen, but in
-        // case it does, let's simply drop
-        // the packet
-        return -1;
+        /* Full: 0 = QEMU keeps the packet (-1 would throw it away, and all
+         * others that wait) until the queue is flushed in the inject timer. */
+        return 0;
     }
 
     if (!s) {
@@ -805,6 +811,7 @@ void esp_wifi_net_reset(EspWifiNetState *s) {
         free(frame);
     }
     s->inject_queue_size = 0;
+    esp_wpa_reset(s);
     WIFI_TRACE("backend reset channel=%d mode=%u state=%u",
                s->channel, s->mode, s->ap_state);
 }
@@ -900,6 +907,15 @@ void esp_wifi_net_set_station_mac(EspWifiNetState *s,
     esp_wifi_net_sync_station_mac(s, macaddr);
 }
 
+/* Name from a beacon / probe response; it has no 0 byte at its end there */
+static void copy_ssid(char *ssid, const mac80211_frame *frame)
+{
+    unsigned len = MIN(frame->data_and_fcs[13], 32);
+
+    memcpy(ssid, frame->data_and_fcs + 14, len);
+    ssid[len] = 0;
+}
+
 void esp_wifi_net_handle_frame(EspWifiNetState *s, struct mac80211_frame *frame)
 {
     struct mac80211_frame *reply = NULL;
@@ -974,7 +990,7 @@ void esp_wifi_net_handle_frame(EspWifiNetState *s, struct mac80211_frame *frame)
         switch(frame->frame_control.sub_type) {
             case IEEE80211_TYPE_MGT_SUBTYPE_BEACON:
                 if(s->ap_state==Esp32_WLAN__STATE_NOT_AUTHENTICATED || s->ap_state==Esp32_WLAN__STATE_AUTHENTICATED) {
-                    strncpy(ssid,(char *)frame->data_and_fcs+14,frame->data_and_fcs[13]);
+                    copy_ssid(ssid, frame);
                     if(DEBUG) printf("beacon from %s\n",ssid);
                     dummy_ap->ssid=ssid;
                     dummy_ap->channel = s->channel;
@@ -1027,7 +1043,7 @@ void esp_wifi_net_handle_frame(EspWifiNetState *s, struct mac80211_frame *frame)
                 break;
             case IEEE80211_TYPE_MGT_SUBTYPE_PROBE_RESP:
                 ap_info=dummy_ap;
-                strncpy(ssid,(char *)frame->data_and_fcs+14,frame->data_and_fcs[13]);
+                copy_ssid(ssid, frame);
                 if(DEBUG) printf("probe resp from %s\n",ssid);
                 dummy_ap->ssid=ssid;
                 s->ap_state=Esp32_WLAN__STATE_STA_NOT_AUTHENTICATED;
